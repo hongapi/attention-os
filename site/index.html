@@ -1,0 +1,326 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Attention OS — Don't babysit AI. Direct it.</title>
+<meta name="description" content="未来几十年的注意力操作系统：把 5 个 AI 丢在电脑里干活，起身离开，只在关键路口用手机拇指拍板。">
+<style>
+:root{
+  --bg:#060709;--panel:#0d1014;--line:#1b2028;--text:#eef2f7;--dim:#84909e;--faint:#444e5a;
+  --green:#3ddc97;--amber:#ffb547;--red:#ff4d5e;--purple:#b89cff;
+  --mono:ui-monospace,"SF Mono",Menlo,monospace;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth;background:var(--bg);color:var(--text);font:16px/1.6 -apple-system,BlinkMacSystemFont,"PingFang SC","Inter",sans-serif;-webkit-font-smoothing:antialiased}
+body{overflow-x:hidden;background:radial-gradient(900px 420px at 50% -10%, rgba(61,220,151,.09), transparent 65%), var(--bg)}
+a{color:inherit;text-decoration:none}
+.wrap{max-width:1040px;margin:0 auto;padding:0 24px}
+
+/* Nav */
+nav{position:sticky;top:0;z-index:20;background:rgba(6,7,9,.85);backdrop-filter:blur(14px);border-bottom:1px solid rgba(255,255,255,.05)}
+.nav-in{display:flex;align-items:center;justify-content:space-between;height:62px}
+.logo{display:flex;align-items:center;gap:10px;font-weight:700;letter-spacing:-.2px;font-size:15px}
+.eye{width:15px;height:15px;border-radius:50%;border:2px solid var(--text);position:relative}
+.eye::after{content:"";position:absolute;inset:3px;border-radius:50%;background:var(--text)}
+.nav-links{display:flex;align-items:center;gap:24px;font-size:14px;color:var(--dim)}
+.nav-links a:hover{color:var(--text)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:11px 20px;border-radius:10px;font-weight:600;font-size:14px;cursor:pointer;border:1px solid transparent;transition:all .15s}
+.btn-primary{background:var(--text);color:#000}
+.btn-primary:hover{transform:translateY(-1px);box-shadow:0 8px 24px rgba(255,255,255,.12)}
+.btn-ghost{background:transparent;color:var(--text);border-color:var(--line)}
+.btn-ghost:hover{border-color:#343d4a;background:rgba(255,255,255,.03)}
+
+/* Hero */
+.hero{padding:92px 0 64px;text-align:center}
+.badge{display:inline-flex;align-items:center;gap:8px;font:500 12px/1 var(--mono);color:var(--green);background:rgba(61,220,151,.08);border:1px solid rgba(61,220,151,.25);padding:7px 14px;border-radius:999px;margin-bottom:26px}
+.badge i{width:6px;height:6px;border-radius:50%;background:var(--green);display:inline-block}
+h1{font-size:clamp(38px,6.5vw,68px);line-height:1.06;letter-spacing:-2px;font-weight:750;max-width:820px;margin:0 auto}
+h1 span{color:var(--dim)}
+.sub{max-width:600px;margin:24px auto 34px;font-size:18px;color:var(--dim);line-height:1.65}
+.hero-cta{display:flex;flex-wrap:wrap;gap:12px;justify-content:center;align-items:center}
+.cmd-copy{display:inline-flex;align-items:center;gap:12px;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:11px 16px;font:13px var(--mono);color:#c7d0da;cursor:pointer}
+.cmd-copy:hover{border-color:#333c48}
+.cmd-copy em{font-style:normal;color:var(--green);font-size:11px}
+
+/* Interactive Demo Card */
+.demo-wrap{margin:64px auto 0;max-width:680px;text-align:left}
+.demo-caption{display:flex;justify-content:space-between;font:12px var(--mono);color:var(--dim);margin-bottom:10px}
+.demo-card{background:var(--panel);border:1px solid #242b35;border-radius:18px;padding:22px;position:relative;overflow:hidden;box-shadow:0 30px 90px rgba(0,0,0,.6)}
+.demo-card::before{content:"";position:absolute;left:0;top:0;bottom:0;width:3px;background:var(--red);transition:background .3s}
+.demo-card.resolved::before{background:var(--green)}
+.d-top{display:flex;align-items:center;gap:10px;font-size:12px;color:var(--dim)}
+.tag{font:600 10px/1 var(--mono);padding:4px 7px;border-radius:5px;background:#2c1216;color:var(--red)}
+.resolved .tag{background:#10291e;color:var(--green)}
+.demo-card h3{font-size:19px;margin:10px 0 4px}
+.d-ctx{margin:12px 0;background:#07080a;border:1px solid var(--line);border-radius:10px;padding:12px 14px;font:12.5px/1.6 var(--mono);color:#a7b2be}
+.d-taste{font-size:12px;color:var(--purple);background:#171326;border:1px solid #2b2247;border-radius:8px;padding:7px 11px;margin-bottom:14px}
+.d-opts{display:flex;flex-wrap:wrap;gap:10px}
+.d-opts button{font:500 13px -apple-system,sans-serif;padding:10px 15px;border-radius:10px;border:1px solid #29303a;background:#151920;color:var(--text);cursor:pointer;transition:all .12s}
+.d-opts button.rec{background:var(--text);color:#000;border-color:var(--text);font-weight:600}
+.d-opts button:hover{transform:translateY(-1px)}
+.d-result{margin-top:14px;padding:12px 14px;border-radius:10px;background:#0d2219;border:1px solid #1b4332;color:var(--green);font-size:13px;display:none}
+
+/* Sections */
+section{padding:84px 0;border-top:1px solid rgba(255,255,255,.05)}
+.sec-label{font:600 12px var(--mono);letter-spacing:1.8px;color:var(--green);margin-bottom:12px}
+h2{font-size:clamp(26px,4vw,38px);letter-spacing:-1px;line-height:1.15;margin-bottom:14px}
+.sec-sub{color:var(--dim);max-width:580px;margin-bottom:40px}
+
+.grid-3{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+.box{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:22px}
+.box h3{font-size:17px;margin:10px 0 8px}
+.box p{color:var(--dim);font-size:14px}
+.icon{font-size:20px}
+
+/* Comparison */
+.compare{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.cmp{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:24px}
+.cmp.new{border-color:rgba(61,220,151,.35);background:linear-gradient(180deg, rgba(61,220,151,.05), var(--panel))}
+.cmp h3{font-size:16px;margin-bottom:14px}
+.cmp ul{list-style:none;display:flex;flex-direction:column;gap:10px;font-size:14px;color:var(--dim)}
+.cmp.new ul{color:var(--text)}
+
+/* Pricing */
+.pricing{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+.plan{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:26px;display:flex;flex-direction:column}
+.plan.hot{border-color:var(--text);box-shadow:0 20px 60px rgba(255,255,255,.05)}
+.plan .name{font-size:14px;color:var(--dim);font-weight:600}
+.plan .price{font:700 36px/1.1 var(--mono);margin:12px 0 4px}
+.plan .price small{font-size:14px;color:var(--dim);font-weight:400}
+.plan .desc{font-size:13px;color:var(--dim);margin-bottom:20px}
+.plan ul{list-style:none;display:flex;flex-direction:column;gap:9px;font-size:13.5px;margin-bottom:24px;flex:1}
+.plan li::before{content:"✓ ";color:var(--green);font-weight:700}
+
+/* Waitlist */
+.waitlist{max-width:520px;margin:0 auto;text-align:center}
+.wf{display:flex;gap:10px;margin-top:20px}
+.wf input{flex:1;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:12px 14px;color:var(--text);font:inherit;outline:none}
+.wf input:focus{border-color:var(--green)}
+#wf-msg{margin-top:12px;font-size:13px;color:var(--green);min-height:20px}
+
+footer{padding:40px 0 60px;border-top:1px solid rgba(255,255,255,.05);color:var(--faint);font-size:13px;display:flex;justify-content:space-between;flex-wrap:wrap;gap:12px}
+@media (max-width:820px){.grid-3,.compare,.pricing{grid-template-columns:1fr}.nav-links{display:none}.wf{flex-direction:column}}
+</style>
+</head>
+<body>
+<nav>
+  <div class="wrap nav-in">
+    <div class="logo"><span class="eye"></span>Attention OS</div>
+    <div class="nav-links">
+      <a href="#demo">实时体验</a>
+      <a href="#how">三层架构</a>
+      <a href="/security/">🛡️ 安全体检</a>
+      <a href="#pricing">开源与路线图</a>
+    </div>
+    <a class="btn btn-primary" href="#waitlist" style="padding:8px 14px;font-size:13px">预约云端内测</a>
+  </div>
+</nav>
+
+<main>
+  <div class="wrap hero">
+    <div class="badge"><i></i> v0.3.1 MIT 免费开源 · 零依赖 · 本地优先</div>
+    <h1>Don't babysit AI.<br><span>Direct it.</span></h1>
+    <p class="sub">算力和智力会趋近免费，但人类的注意力带宽是生物常量。把多个 AI Agent 丢在电脑里干活，起身去喝咖啡，只在关键路口用手机拇指拍板。</p>
+    <div class="hero-cta">
+      <a class="btn btn-primary" href="#demo">立即在线试玩</a>
+      <a class="btn btn-ghost" href="/security/">🛡️ 10 秒 AI 安全体检</a>
+      <div class="cmd-copy" id="copy-cmd" title="点击复制">
+        <span>aos run --sleep -- claude</span>
+        <em id="copy-tag">复制</em>
+      </div>
+    </div>
+
+    <div class="demo-wrap" id="demo">
+      <div class="demo-caption"><span>交互演示 · 试着点击下方决策卡</span><span id="demo-status">● 等待人类拍板</span></div>
+      <div class="demo-card" id="demo-card">
+        <div class="d-top">
+          <span class="tag" id="demo-tag">高危</span>
+          <span>claude-pay · worktree aos/order-v2</span>
+          <span style="margin-left:auto;font-family:var(--mono)">3s 前</span>
+        </div>
+        <h3>claude-pay 需要你的许可</h3>
+        <div style="color:var(--dim);font-size:14px">重构支付模块时发现两套缓存策略，同时请求清理旧构建目录。</div>
+        <div class="d-ctx">⚠ 检测到高危命令：rm -rf build/ dist/
+方案 A：写穿透缓存（零破坏，改动 3 个文件，测试已覆盖）
+方案 B：事件溯源投影（性能 +30%，需改 14 个文件）</div>
+        <div class="d-taste">✦ Taste Compiler：过去 5 次同类核心支付模块变更，你均选择了「零破坏渐进方案」</div>
+        <div class="d-opts" id="demo-opts">
+          <button class="rec" data-choice="采用方案 A 并跳过 rm -rf">采用方案 A · 跳过删除（推荐）</button>
+          <button data-choice="采用方案 B">采用方案 B</button>
+          <button data-choice="中断并回滚">立即中断（Ctrl-C）</button>
+        </div>
+        <div class="d-result" id="demo-res"></div>
+      </div>
+    </div>
+  </div>
+
+  <section id="how">
+    <div class="wrap">
+      <div class="sec-label">ARCHITECTURE</div>
+      <h2>不造另一个聊天框，建在所有 Agent 之上的注意力内核</h2>
+      <p class="sec-sub">零迁移接入 Claude Code、Codex、OpenCode、Gemini CLI 与未来的任意自治智能体。你的代码永不离开本机。</p>
+      <div class="grid-3">
+        <div class="box">
+          <div class="icon">🚦</div>
+          <h3>三级注意力路由</h3>
+          <p>L0 常规编码静默折叠；L1 完成与变更收进晨间简报；只有 L2 架构分歧、高危操作与死循环才允许打断你。</p>
+        </div>
+        <div class="box">
+          <div class="icon">🌙</div>
+          <h3>睡眠模式保险丝</h3>
+          <p>自动创建独立 Git Worktree 隔离执行，高危命令或连续死循环自动熔断。睡醒一键预览 Diff 并 Merge。</p>
+        </div>
+        <div class="box">
+          <div class="icon">🧠</div>
+          <h3>Taste Compiler 品味编译器</h3>
+          <p>记录你的每一次拍板，持续编译你的工程品味与风险偏好。3 个月后，80% 中低风险决定由你的数字副官代拍。</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <div class="wrap">
+      <div class="sec-label">PARADIGM SHIFT</div>
+      <h2>为什么 Attention OS 会活几十年</h2>
+      <p class="sec-sub">模型每周都在换代，但人脑同时只能聚焦 4~7 件事。操作系统正在从管理硬件，转向管理人类注意力。</p>
+      <div class="compare">
+        <div class="cmp">
+          <h3>过去 40 年的操作系统</h3>
+          <ul>
+            <li>· 管理 CPU、内存、磁盘与窗口像素</li>
+            <li>· 1 个人同步盯着 6 个终端窗口当监工</li>
+            <li>· 离开电脑 5 分钟，Agent 卡在 y/n 干等 2 小时</li>
+            <li>· 每次换新模型，你的工程品味全部清零</li>
+          </ul>
+        </div>
+        <div class="cmp new">
+          <h3>Attention OS（未来 40 年）</h3>
+          <ul>
+            <li>· 管理人类注意力配额、意图树与风险信任边界</li>
+            <li>· 1 个人异步指挥 10 个硅基员工，只在路口拍板</li>
+            <li>· 咖啡馆里拇指点一下，家里电脑继续写完合并</li>
+            <li>· 品味资产沉淀在本地，任何新模型 1 秒继承你的默契</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="pricing">
+    <div class="wrap">
+      <div class="sec-label">OPEN SOURCE &amp; ROADMAP</div>
+      <h2>现阶段全部免费开源，先用到爽再谈商业化</h2>
+      <p class="sec-sub">本地内核、E2EE 中继源码与 Worker 协议全部 MIT 开源。所有代码与日志 100% 留在你自己的设备，现在零门槛直接使用。</p>
+      <div class="pricing">
+        <div class="plan hot">
+          <div class="name">Open Source · 现已开放</div>
+          <div class="price">$0 <small>/ MIT 永久免费</small></div>
+          <div class="desc">完整核心能力开箱即用，无并发与功能阉割</div>
+          <ul>
+            <li>无限并发 Agent 托管与睡眠模式保险丝</li>
+            <li>本地 / 局域网 PWA 驾驶舱与一键 Diff Merge</li>
+            <li>自带 Cloudflare 零知识 E2EE 中继源码（可免费自部署）</li>
+            <li>Taste Compiler 本地个人品味数据沉淀</li>
+          </ul>
+          <a class="btn btn-primary" href="/install.sh" target="_blank">查看安装脚本</a>
+        </div>
+        <div class="plan">
+          <div class="name">Cloud Pro · 内测筹备中</div>
+          <div class="price">暂不收费 <small>/ 预约内测</small></div>
+          <div class="desc">给不想自己折腾部署、想要开箱云端体验的重度用户</div>
+          <ul>
+            <li>免部署全球高可用 E2EE 托管中继</li>
+            <li>手机锁屏推送与语音转文字拍板</li>
+            <li>异构模型 3 秒决策蒸馏与自动代拍</li>
+            <li>多设备加密同步 Taste Compiler</li>
+          </ul>
+          <a class="btn btn-ghost" href="#waitlist">预约 Pro 内测</a>
+        </div>
+        <div class="plan">
+          <div class="name">Team / Studio · 规划中</div>
+          <div class="price">暂不收费 <small>/ 预约沟通</small></div>
+          <div class="desc">面向高密度 AI 研发团队与一人公司工作室</div>
+          <ul>
+            <li>团队高危变更审批流（推到负责人手机）</li>
+            <li>全链路审计黑匣子与团队预算熔断</li>
+            <li>私有部署 E2EE 中继与权限隔离</li>
+            <li>可搭配 <a href="https://hongai.space" target="_blank" style="color:var(--green);text-decoration:underline">HongAI 统一网关</a> 一键接入 42+ 模型</li>
+          </ul>
+          <a class="btn btn-ghost" href="#waitlist">预约团队内测</a>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="waitlist">
+    <div class="wrap waitlist">
+      <div class="sec-label">EARLY ACCESS</div>
+      <h2>预约 Cloud Pro 内测与版本更新</h2>
+      <p style="color:var(--dim);margin-top:8px">不发垃圾邮件，只在重要版本发布或云端内测开放时通知你。开源版现在即可免费使用。</p>
+      <form class="wf" id="wf">
+        <input type="email" id="wf-email" required placeholder="you@studio.dev">
+        <button class="btn btn-primary" type="submit" id="wf-btn">预约内测</button>
+      </form>
+      <div id="wf-msg"></div>
+    </div>
+  </section>
+</main>
+
+<div class="wrap">
+  <footer>
+    <span>◉ Attention OS · Don't babysit AI. Direct it.</span>
+    <span>Local-first · Zero-knowledge E2EE · Built for the next 40 years</span>
+  </footer>
+</div>
+
+<script>
+document.getElementById("copy-cmd").addEventListener("click", () => {
+  navigator.clipboard?.writeText("aos run --sleep -- claude");
+  const t = document.getElementById("copy-tag");
+  t.textContent = "已复制 ✓";
+  setTimeout(() => t.textContent = "复制", 1800);
+});
+
+document.getElementById("demo-opts").addEventListener("click", e => {
+  const btn = e.target.closest("button");
+  if (!btn) return;
+  const card = document.getElementById("demo-card");
+  const res = document.getElementById("demo-res");
+  card.classList.add("resolved");
+  document.getElementById("demo-tag").textContent = "已拍板";
+  document.getElementById("demo-status").textContent = "● 指令已通过 E2EE 通道回传本机";
+  res.style.display = "block";
+  res.textContent = `✓ 已选择「${btn.dataset.choice}」— 本地 claude-pay 正在继续执行，该决策已沉淀到你的 Taste Compiler。`;
+});
+
+document.getElementById("wf").addEventListener("submit", async e => {
+  e.preventDefault();
+  const input = document.getElementById("wf-email");
+  const btn = document.getElementById("wf-btn");
+  const msg = document.getElementById("wf-msg");
+  const email = input.value.trim();
+  if (!email) return;
+  btn.disabled = true; btn.textContent = "提交中…";
+  try {
+    const r = await fetch("/api/waitlist", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ email, plan: "pro" }),
+    });
+    const d = await r.json();
+    if (!r.ok || !d.ok) throw new Error(d.error || "提交失败");
+    msg.style.color = "var(--green)";
+    msg.textContent = `✓ 已真实登记 ${email}（当前共 ${d.count} 位预约建造者），开放内测第一时间通知你。`;
+    input.value = "";
+  } catch (err) {
+    msg.style.color = "var(--amber)";
+    msg.textContent = `提示：${err.message || "网络异常，请稍后重试"}`;
+  } finally {
+    btn.disabled = false; btn.textContent = "预约内测";
+  }
+});
+</script>
+</body>
+</html>

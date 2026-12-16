@@ -1,0 +1,8 @@
+name = "attention-os"
+pages_build_output_dir = "."
+compatibility_date = "2026-01-01"
+
+[[durable_objects.bindings]]
+name = "ROOMS"
+class_name = "RelayRoom"
+script_name = "attention-os-relay"

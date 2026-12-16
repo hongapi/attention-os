@@ -1,0 +1,5 @@
+__pycache__/
+*.pyc
+.aos-worktrees/
+.DS_Store
+.wrangler/

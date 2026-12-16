@@ -1,0 +1,31 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "attention-os"
+version = "0.3.2"
+description = "Don't babysit AI. Direct it. — Attention-first control layer for AI agents."
+readme = "README.md"
+license = { text = "MIT" }
+requires-python = ">=3.9"
+keywords = ["ai", "agent", "claude", "codex", "cli", "pty", "attention-os", "e2ee"]
+classifiers = [
+  "Development Status :: 4 - Beta",
+  "Environment :: Console",
+  "Intended Audience :: Developers",
+  "License :: OSI Approved :: MIT License",
+  "Operating System :: MacOS",
+  "Operating System :: POSIX :: Linux",
+  "Programming Language :: Python :: 3",
+]
+dependencies = []
+
+[project.scripts]
+aos = "aos.cli:main"
+
+[tool.setuptools.packages.find]
+include = ["aos*"]
+
+[tool.setuptools.package-data]
+aos = ["web/*.html", "web/*.json", "web/*.js"]

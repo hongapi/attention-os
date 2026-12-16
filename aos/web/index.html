@@ -1,0 +1,331 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#07080a">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<link rel="manifest" href="/manifest.json">
+<title>Attention OS</title>
+<style>
+:root{
+  --bg:#07080a;--panel:#0e1013;--line:#1b1f24;--text:#e9edf1;--dim:#7b8590;--faint:#3a424b;
+  --green:#3ddc97;--amber:#ffb547;--red:#ff4d5e;--blue:#6ea8ff;
+  --mono:ui-monospace,"SF Mono",Menlo,monospace;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{background:var(--bg);color:var(--text);font:15px/1.5 -apple-system,BlinkMacSystemFont,"PingFang SC","Inter",sans-serif;-webkit-font-smoothing:antialiased}
+body{padding:env(safe-area-inset-top) 0 calc(env(safe-area-inset-bottom) + 40px)}
+.wrap{max-width:880px;margin:0 auto;padding:0 18px}
+header{position:sticky;top:0;z-index:10;background:rgba(7,8,10,.96);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border-bottom:1px solid var(--line);padding:14px 0 12px;margin:0 -18px;padding-left:18px;padding-right:18px}
+.brand{display:flex;align-items:center;gap:10px;font-weight:650;letter-spacing:.2px}
+.brand .eye{width:14px;height:14px;border-radius:50%;border:2px solid var(--text);position:relative}
+.brand .eye::after{content:"";position:absolute;inset:3px;border-radius:50%;background:var(--text)}
+.brand .tools{margin-left:auto;display:flex;align-items:center;gap:8px}
+.pill{font:500 12px/1 -apple-system,sans-serif;color:var(--dim);background:var(--panel);border:1px solid var(--line);border-radius:999px;padding:7px 11px;min-height:auto;cursor:pointer}
+.pill:hover{color:var(--text);border-color:#2d343d;background:#14181d}
+.brand small{color:var(--faint);font-weight:400;font-size:12px;font-family:var(--mono)}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:14px}
+.stat{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:10px 12px}
+.stat b{display:block;font:600 22px/1.1 var(--mono)}
+.stat span{color:var(--dim);font-size:12px}
+.stat.hot b{color:var(--red)}
+h2{font-size:12px;letter-spacing:1.6px;color:var(--dim);font-weight:600;margin:26px 0 10px;display:flex;align-items:center;gap:8px}
+h2 .n{font-family:var(--mono);color:var(--faint)}
+.empty{color:var(--faint);font-size:13px;padding:14px 0}
+
+/* 决策卡 */
+.card{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:16px;margin-bottom:12px;position:relative;overflow:hidden;animation:in .35s ease}
+.card::before{content:"";position:absolute;left:0;top:0;bottom:0;width:3px;background:var(--amber)}
+.card.high::before{background:var(--red)}
+.card.low::before{background:var(--blue)}
+@keyframes in{from{opacity:0;transform:translateY(8px)}}
+.card .top{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--dim)}
+.risk{font:600 10px/1 var(--mono);padding:4px 6px;border-radius:5px;letter-spacing:.8px;background:#2a2112;color:var(--amber)}
+.high .risk{background:#2c1216;color:var(--red)}
+.low .risk{background:#121c2c;color:var(--blue)}
+.card .age{margin-left:auto;font-family:var(--mono)}
+.card h3{font-size:17px;font-weight:620;margin:8px 0 4px}
+.card .q{color:var(--text);opacity:.88}
+.card .summary{margin-top:8px;color:var(--green);font-size:13px}
+.card .taste{margin-top:8px;color:#b89cff;font-size:12px;background:#171326;border:1px solid #2b2247;border-radius:8px;padding:6px 10px}
+.card .fuse{margin-top:6px;color:var(--amber);font-size:12px}
+.card .why{margin-top:6px;color:var(--red);font-size:13px}
+.ctx{margin-top:10px;background:#090a0c;border:1px solid var(--line);border-radius:10px;padding:10px 12px;font:12px/1.55 var(--mono);color:#aab3bc;white-space:pre-wrap;word-break:break-all;max-height:140px;overflow:auto}
+.opts{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+button{font:inherit;color:var(--text);background:#161a1f;border:1px solid #262c33;border-radius:11px;padding:11px 14px;cursor:pointer;transition:transform .08s,background .15s;min-height:44px}
+button:hover{background:#1c2127}
+button:active{transform:scale(.97)}
+button.rec{background:var(--text);color:#000;border-color:var(--text);font-weight:600}
+.card button.rec::after{content:" · 推荐";font-weight:400;opacity:.6;font-size:12px}
+button.ghost{background:transparent;color:var(--dim)}
+.reply{display:flex;gap:8px;margin-top:10px}
+.reply input{flex:1;min-width:0;background:#090a0c;border:1px solid var(--line);border-radius:11px;padding:11px 12px;color:var(--text);font:inherit;outline:none}
+.reply input:focus{border-color:#3a434d}
+
+/* 泳道 */
+.lane{display:flex;align-items:center;gap:12px;padding:12px 14px;background:var(--panel);border:1px solid var(--line);border-radius:12px;margin-bottom:8px;cursor:pointer}
+.dot{width:9px;height:9px;border-radius:50%;background:var(--green);flex:none;box-shadow:0 0 0 0 rgba(61,220,151,.6);animation:breathe 2.4s infinite}
+@keyframes breathe{0%{box-shadow:0 0 0 0 rgba(61,220,151,.5)}70%{box-shadow:0 0 0 8px rgba(61,220,151,0)}100%{box-shadow:0 0 0 0 rgba(61,220,151,0)}}
+.dot.done{background:var(--green);animation:none}
+.dot.failed,.dot.lost{background:var(--red);animation:none}
+.dot.idle{background:var(--amber);animation:none}
+.lane .name{font-weight:600;flex:none}
+.lane .last{flex:1;min-width:0;color:var(--dim);font:12px var(--mono);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lane .git{font:11px var(--mono);color:var(--green);background:#0f1d17;border:1px solid #1a382b;border-radius:6px;padding:2px 6px;flex:none}
+.lane .t{font:12px var(--mono);color:var(--faint);flex:none}
+.lane-actions{display:flex;gap:8px;margin:-2px 0 10px 21px}
+.lane-actions button{min-height:32px;padding:5px 10px;font-size:12px;border-radius:8px}
+.modal-bg{position:fixed;inset:0;z-index:50;background:rgba(0,0,0,.72);backdrop-filter:blur(6px);display:none;align-items:center;justify-content:center;padding:18px}
+.modal-bg.open{display:flex}
+.modal{width:100%;max-width:560px;max-height:85vh;overflow:auto;background:var(--panel);border:1px solid #262c34;border-radius:18px;padding:20px}
+.modal h3{font-size:17px;margin-bottom:8px;display:flex;align-items:center;justify-content:space-between}
+.modal p{color:var(--dim);font-size:13px;margin-bottom:12px}
+.modal .kv{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:12px 0}
+.modal .kv div{background:#090a0c;border:1px solid var(--line);border-radius:10px;padding:10px 12px}
+.modal .kv b{display:block;font:600 18px var(--mono)}
+.modal .kv span{font-size:11px;color:var(--dim)}
+.diff-box{background:#08090b;border:1px solid var(--line);border-radius:10px;padding:12px;font:12px/1.5 var(--mono);white-space:pre-wrap;word-break:break-all;max-height:52vh;overflow:auto;color:#c3cbd4}
+.url-box{display:flex;gap:8px;margin-top:10px}
+.url-box input{flex:1;background:#090a0c;border:1px solid var(--line);border-radius:10px;padding:9px 11px;color:var(--text);font:12px var(--mono)}
+.tail{display:none;margin:-4px 0 10px}
+.tail.open{display:block}
+.tail .ctx{max-height:260px}
+footer{margin-top:34px;color:var(--faint);font-size:12px;text-align:center}
+.flash{position:fixed;inset:0;pointer-events:none;box-shadow:inset 0 0 0 3px var(--red);opacity:0;transition:opacity .4s}
+.flash.on{opacity:1}
+@media (max-width:560px){.stats{grid-template-columns:repeat(4,1fr);gap:6px;margin-top:10px}.stat{padding:7px 8px}.stat b{font-size:17px}.stat span{font-size:10px}header{padding-top:10px;padding-bottom:10px}.card h3{font-size:16px}}
+</style>
+</head>
+<body>
+<div class="flash" id="flash"></div>
+<div class="wrap">
+  <header>
+    <div class="brand">
+      <span class="eye"></span>Attention OS
+      <div class="tools">
+        <a class="pill" href="/security/" target="_blank" style="text-decoration:none">🛡️ 安全</a>
+        <button class="pill" data-act="open-taste">🧠 品味</button>
+        <button class="pill" data-act="open-connect">📱 手机</button>
+        <small id="clock">—</small>
+      </div>
+    </div>
+    <div class="stats">
+      <div class="stat" id="s-need"><b>0</b><span>等你拍板</span></div>
+      <div class="stat"><b id="s-run">0</b><span>静默运行</span></div>
+      <div class="stat"><b id="s-done">0</b><span>已交付</span></div>
+      <div class="stat"><b id="s-wait">0s</b><span>累计阻塞</span></div>
+    </div>
+  </header>
+
+  <h2>🔴 需要你 <span class="n" id="n-cards"></span></h2>
+  <div id="cards"></div>
+
+  <h2>🟢 静默运行 <span class="n" id="n-run"></span></h2>
+  <div id="running"></div>
+
+  <h2>🟡 交付简报 <span class="n" id="n-brief"></span></h2>
+  <div id="brief"></div>
+
+  <footer>Don't babysit AI. Direct it. · <span id="dec">0</span> 次决策已沉淀为你的品味数据</footer>
+</div>
+
+<div class="modal-bg" id="modal-bg">
+  <div class="modal" id="modal-body"></div>
+</div>
+
+<script>
+const T = new URLSearchParams(location.search).get("t") || "";
+const H = {"Content-Type":"application/json","X-AOS-Token":T};
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const dur = s => { s = Math.max(0, Math.floor(s)); return s<60?`${s}s`:s<3600?`${Math.floor(s/60)}m${String(s%60).padStart(2,"0")}s`:`${Math.floor(s/3600)}h${String(Math.floor(s%3600/60)).padStart(2,"0")}m`; };
+const RISK = {high:"高危", medium:"需确认", low:"提示"};
+const STATE = {done:"完成", failed:"失败", lost:"已失联", idle:"已安静"};
+
+let seen = new Set(), open = new Set(), drafts = {}, first = true, busy = false;
+let lastCardsSig = "", lastRunSig = "", lastBriefSig = "";
+let lastState = null;
+if ("serviceWorker" in navigator) navigator.serviceWorker.register("/sw.js").catch(()=>{});
+
+function alertUser(n){
+  $("flash").classList.add("on"); setTimeout(()=>$("flash").classList.remove("on"), 900);
+  navigator.vibrate && navigator.vibrate([60,40,60]);
+  if ("Notification" in window && Notification.permission === "granted" && document.hidden)
+    new Notification("Attention OS", {body:`${n} 个 Agent 在等你拍板`});
+}
+
+async function act(sid, card_id, body){
+  if (busy) return; busy = true;
+  try { await fetch("/api/act?t="+T, {method:"POST", headers:H, body:JSON.stringify({sid, card_id, ...body})}); }
+  finally { busy = false; setTimeout(tick, 150); }
+}
+
+function cardHTML(s, c, now){
+  const key = s.id + c.id;
+  const hasInt = (c.options||[]).some(o => o.keys === "\x03");
+  const opts = (c.options||[]).map((o,i)=>`<button class="${o.recommended?"rec":""}" data-act="opt" data-sid="${s.id}" data-card="${c.id}" data-i="${i}">${esc(o.label)}</button>`).join("");
+  const intBtn = hasInt ? "" : `<button class="ghost" data-act="int" data-sid="${s.id}" data-card="${c.id}">中断</button>`;
+  return `<div class="card ${c.risk}" data-card-key="${key}">
+    <div class="top"><span class="risk">${RISK[c.risk]||c.risk}</span><span>${esc(s.name)} · ${esc(s.id)}</span><span class="age" data-age-ts="${c.created_at||now}">${dur(now-(c.created_at||now))}</span></div>
+    <h3>${esc(c.title)}</h3>
+    <div class="q">${esc(c.question)}</div>
+    ${c.summary?`<div class="summary">✦ ${esc(c.summary)}</div>`:""}
+    ${c.taste_note?`<div class="taste">✦ ${esc(c.taste_note)}</div>`:""}
+    ${s.fuse_tripped?`<div class="fuse">🌙 ${esc(s.fuse_tripped)}</div>`:""}
+    ${c.risk_reason && c.kind!=="danger" && c.kind!=="loop"?`<div class="why">⚠ ${esc(c.risk_reason)}</div>`:""}
+    ${c.context?.length?`<div class="ctx">${esc(c.context.join("\n"))}</div>`:""}
+    <div class="opts">${opts}${intBtn}</div>
+    ${c.allow_text?`<div class="reply"><input data-key="${key}" placeholder="或者直接告诉它怎么做…" value="${esc(drafts[key]||"")}"><button data-act="txt" data-sid="${s.id}" data-card="${c.id}" data-key="${key}">发送</button></div>`:""}
+  </div>`;
+}
+
+function laneHTML(s, now, isBrief){
+  const last = (s.tail||[]).slice(-1)[0] || "";
+  const finished = ["done","failed","lost"].includes(s.state);
+  const t = finished ? (STATE[s.state] + (s.exit_code? ` · ${s.exit_code}`:"")) : dur(now - s.started_at);
+  const g = s.git || {};
+  const gitTag = g.files ? `<span class="git">+${g.added||0} -${g.deleted||0} · ${g.files}f</span>` : "";
+  const sleepTag = s.sleep_mode ? "🌙 " : "";
+  const canMerge = isBrief && s.state === "done" && s.worktree_branch && !s.merged;
+  const actions = isBrief ? `<div class="lane-actions">
+    <button class="ghost" data-act="diff" data-sid="${s.id}">查看 Diff</button>
+    ${canMerge ? `<button class="rec" data-act="merge" data-sid="${s.id}">一键 Merge (${esc(s.worktree_branch)})</button>` : ""}
+    ${s.merged ? `<span style="color:var(--green);font-size:12px;align-self:center">✓ 已合并</span>` : ""}
+  </div>` : "";
+  return `<div class="lane" data-act="tail" data-sid="${s.id}"><span class="dot ${s.state}"></span><span class="name">${sleepTag}${esc(s.name)}</span><span class="last">${esc(last)}</span>${gitTag}<span class="t" ${finished?"":`data-start-ts="${s.started_at}"`}>${t}</span></div>
+  ${actions}
+  <div class="tail ${open.has(s.id)?"open":""}" id="tail-${s.id}"><div class="ctx">${esc((s.tail||[]).join("\n"))}</div></div>`;
+}
+
+function showModal(html){ $("modal-body").innerHTML = html; $("modal-bg").classList.add("open"); }
+function closeModal(){ $("modal-bg").classList.remove("open"); }
+
+async function tick(){
+  let data;
+  try { data = await (await fetch("/api/state?t="+T, {headers:H, cache:"no-store"})).json(); } catch { return; }
+  if (!data.sessions) return;
+  lastState = data;
+  const now = data.now, ss = data.sessions, b = data.brief;
+  // 输入框获得焦点时不重绘卡片区，避免打断输入
+  const typing = document.activeElement && document.activeElement.tagName === "INPUT";
+
+  const cards = [], running = [], brief = [];
+  for (const s of ss){
+    for (const c of s.cards||[]) if (c.kind !== "idle") cards.push([s,c]);
+    if (s.state === "running") running.push(s);
+    else if (s.state !== "waiting") brief.push(s);
+    for (const c of s.cards||[]) if (c.kind === "idle") cards.push([s,c]);
+  }
+  const order = {high:0, medium:1, low:2};
+  cards.sort((a,b)=>(order[a[1].risk]-order[b[1].risk]) || ((a[1].created_at||0)-(b[1].created_at||0)));
+
+  const fresh = cards.filter(([s,c]) => !seen.has(s.id+c.id) && c.kind!=="idle");
+  if (!first && fresh.length) alertUser(cards.length);
+  cards.forEach(([s,c]) => seen.add(s.id+c.id));
+  first = false;
+
+  // 仅当结构变化时重绘 DOM，避免每秒销毁按钮/输入框；否则只原地刷新计时
+  const cardsSig = JSON.stringify(cards.map(([s,c]) => [s.id, c.id, c.summary||"", c.risk, c.question]));
+  if (!typing && cardsSig !== lastCardsSig){
+    lastCardsSig = cardsSig;
+    $("cards").innerHTML = cards.length ? cards.map(([s,c])=>cardHTML(s,c,now)).join("") : `<div class="empty">一切安静。去喝杯咖啡吧 ☕</div>`;
+  } else {
+    document.querySelectorAll("[data-age-ts]").forEach(el => { el.textContent = dur(now - Number(el.dataset.ageTs)); });
+  }
+
+  const runSig = JSON.stringify(running.map(s => [s.id, s.state, (s.tail||[]).slice(-1)[0]||"", open.has(s.id)]));
+  if (runSig !== lastRunSig){
+    lastRunSig = runSig;
+    $("running").innerHTML = running.length ? running.map(s=>laneHTML(s,now)).join("") : `<div class="empty">没有静默运行中的 Agent。终端里执行 <code>aos run -- claude</code> 开始。</div>`;
+  } else {
+    document.querySelectorAll("[data-start-ts]").forEach(el => { el.textContent = dur(now - Number(el.dataset.startTs)); });
+  }
+
+  const briefSig = JSON.stringify(brief.map(s => [s.id, s.state, s.exit_code, s.merged, s.git?.files, (s.tail||[]).slice(-1)[0]||"", open.has(s.id)]));
+  if (briefSig !== lastBriefSig){
+    lastBriefSig = briefSig;
+    $("brief").innerHTML = brief.length ? brief.map(s=>laneHTML(s,now,true)).join("") + `<div class="opts"><button class="ghost" data-act="clear">清理已结束</button></div>` : `<div class="empty">暂无交付。</div>`;
+  }
+
+  $("n-cards").textContent = cards.length || ""; $("n-run").textContent = running.length || ""; $("n-brief").textContent = brief.length || "";
+  $("s-need").querySelector("b").textContent = b.need_you; $("s-need").classList.toggle("hot", b.need_you>0);
+  $("s-run").textContent = b.running; $("s-done").textContent = b.done; $("s-wait").textContent = dur(b.waited_sec);
+  $("dec").textContent = b.decisions_24h;
+  $("clock").textContent = new Date(now*1000).toLocaleTimeString("zh-CN",{hour12:false});
+  document.title = b.need_you ? `(${b.need_you}) 等你拍板 · Attention OS` : "Attention OS";
+}
+
+document.addEventListener("click", e => {
+  const el = e.target.closest("[data-act]"); if (!el) return;
+  const {act:a, sid, card} = el.dataset;
+  if ("Notification" in window && Notification.permission === "default") Notification.requestPermission();
+  if (a === "opt") act(sid, card, {option: +el.dataset.i});
+  else if (a === "int") act(sid, card, {action:"interrupt"});
+  else if (a === "txt"){
+    const k = el.dataset.key, inp = document.querySelector(`input[data-key="${k}"]`);
+    const v = (inp?.value||"").trim(); if (!v) return;
+    delete drafts[k]; inp.value = ""; inp.blur(); act(sid, card, {text:v});
+  }
+  else if (a === "tail"){ open.has(sid)?open.delete(sid):open.add(sid); $("tail-"+sid)?.classList.toggle("open"); }
+  else if (a === "clear") fetch("/api/clear?t="+T, {method:"POST", headers:H, body:"{}"}).then(tick);
+  else if (a === "close-modal") closeModal();
+  else if (a === "open-taste"){
+    const p = lastState?.taste || {};
+    const pats = (p.top_patterns||[]).map(x => `<li><b>${x.count}x</b> ${esc(x.question)} → <span style="color:var(--green)">${esc(x.choice)}</span>${x.auto_ready?' <span class="risk" style="margin-left:4px">可自动代拍</span>':""}</li>`).join("");
+    showModal(`<h3>🧠 Taste Compiler · 个人决策品味 <button class="pill" data-act="close-modal">关闭</button></h3>
+      <p>每一次拍板都在编译你的「数字副官」。风格判定：<b style="color:var(--text)">${esc(p.style_label||"—")}</b></p>
+      <div class="kv">
+        <div><b>${p.total||0}</b><span>累计决策样本</span></div>
+        <div><b>${Math.round((p.remote_ratio||0)*100)}%</b><span>远程拍板占比</span></div>
+        <div><b>${p.avg_latency_sec||0}s</b><span>平均拍板耗时</span></div>
+        <div><b>${Math.round((p.high_risk_conservative_ratio||0)*100)}%</b><span>高危操作拦截率</span></div>
+      </div>
+      ${pats?`<div class="ctx"><ul style="list-style:none;display:flex;flex-direction:column;gap:6px">${pats}</ul></div>`:`<p>继续使用驾驶舱拍板，3 次同类一致选择后将解锁自动代拍建议。</p>`}`);
+  }
+  else if (a === "open-connect"){
+    const c = lastState?.connect || {};
+    const r = c.relay;
+    const relayBlock = r
+      ? `<p style="margin-top:14px;color:var(--green)">🔒 零知识 E2EE 外网中继已启用（${r.connected?"在线":"重连中"} · 房间 ${esc(r.room)}）</p>
+         <div class="url-box"><input readonly id="relay-url" value="${esc(r.remote_url||"")}"><button data-act="copy-relay">复制 E2EE 链接</button></div>`
+      : `<p style="margin-top:14px">想在咖啡馆/外网也能拍板？部署 <code>relay/</code> 到 Cloudflare Workers，再执行 <code>aos dash --relay wss://你的域名</code>，代码永不离开你的电脑。</p>`;
+    showModal(`<h3>📱 手机跨端连线 <button class="pill" data-act="close-modal">关闭</button></h3>
+      <p>${c.lan_enabled ? "同一 Wi-Fi 下在手机浏览器打开下方链接，点击「添加到主屏幕」即成为独立 PWA 指挥舱：" : "当前为本机模式。重启驾驶舱时加上 <code>--lan</code> 即可让手机连入：<code>aos dash --lan</code>"}</p>
+      <div class="url-box"><input readonly id="lan-url" value="${esc(c.url||"")}"><button class="rec" data-act="copy-url">复制</button></div>
+      ${relayBlock}`);
+  }
+  else if (a === "copy-url"){
+    const v = $("lan-url")?.value; if (v) navigator.clipboard?.writeText(v); el.textContent = "已复制 ✓";
+  }
+  else if (a === "copy-relay"){
+    const v = $("relay-url")?.value; if (v) navigator.clipboard?.writeText(v); el.textContent = "已复制 ✓";
+  }
+  else if (a === "diff"){
+    showModal(`<h3>代码变更预览 <button class="pill" data-act="close-modal">关闭</button></h3><p>正在读取 git diff…</p>`);
+    fetch("/api/diff?sid="+encodeURIComponent(sid)+"&t="+T, {headers:H}).then(r=>r.json()).then(d=>{
+      showModal(`<h3>代码变更预览 <button class="pill" data-act="close-modal">关闭</button></h3>
+        <p>${esc(d.status || "工作区干净（无未提交变更）")}</p>
+        <div class="diff-box">${esc(d.diff || "暂无 diff 内容")}</div>`);
+    });
+  }
+  else if (a === "merge"){
+    el.textContent = "合并中…"; el.disabled = true;
+    fetch("/api/merge?t="+T, {method:"POST", headers:H, body:JSON.stringify({sid})}).then(r=>r.json()).then(d=>{
+      if (!d.ok) showModal(`<h3>合并未完成 <button class="pill" data-act="close-modal">关闭</button></h3><p style="color:var(--red)">${esc(d.error)}</p>`);
+      tick();
+    });
+  }
+});
+$("modal-bg").addEventListener("click", e => { if (e.target === $("modal-bg")) closeModal(); });
+document.addEventListener("keydown", e => { if (e.key === "Escape") closeModal(); });
+document.addEventListener("input", e => { if (e.target.dataset.key) drafts[e.target.dataset.key] = e.target.value; });
+document.addEventListener("keydown", e => {
+  if (e.key === "Enter" && e.target.dataset.key){
+    document.querySelector(`button[data-act="txt"][data-key="${e.target.dataset.key}"]`)?.click();
+  }
+});
+tick(); setInterval(tick, 1000);
+</script>
+</body>
+</html>

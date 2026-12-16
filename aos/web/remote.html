@@ -1,0 +1,255 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#07080a">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>Attention OS · E2EE 远程驾驶舱</title>
+<style>
+:root{
+  --bg:#07080a;--panel:#0e1013;--line:#1b1f24;--text:#e9edf1;--dim:#7b8590;--faint:#3a424b;
+  --green:#3ddc97;--amber:#ffb547;--red:#ff4d5e;--blue:#6ea8ff;--purple:#b89cff;
+  --mono:ui-monospace,"SF Mono",Menlo,monospace;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{background:var(--bg);color:var(--text);font:15px/1.5 -apple-system,BlinkMacSystemFont,"PingFang SC","Inter",sans-serif;-webkit-font-smoothing:antialiased}
+body{padding:env(safe-area-inset-top) 0 calc(env(safe-area-inset-bottom) + 40px)}
+.wrap{max-width:720px;margin:0 auto;padding:0 16px}
+header{position:sticky;top:0;z-index:10;background:rgba(7,8,10,.96);backdrop-filter:blur(12px);border-bottom:1px solid var(--line);padding:12px 16px;margin:0 -16px}
+.brand{display:flex;align-items:center;gap:10px;font-weight:650}
+.eye{width:14px;height:14px;border-radius:50%;border:2px solid var(--text);position:relative}
+.eye::after{content:"";position:absolute;inset:3px;border-radius:50%;background:var(--text)}
+.conn{margin-left:auto;font:500 11px/1 var(--mono);padding:5px 9px;border-radius:999px;background:#1c1612;color:var(--amber);border:1px solid #352718}
+.conn.ok{background:#0e2218;color:var(--green);border-color:#1a402c}
+.conn.err{background:#2c1216;color:var(--red);border-color:#4d1d24}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:10px}
+.stat{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:8px 10px}
+.stat b{display:block;font:600 18px/1.1 var(--mono)}
+.stat span{color:var(--dim);font-size:11px}
+.stat.hot b{color:var(--red)}
+h2{font-size:12px;letter-spacing:1.4px;color:var(--dim);font-weight:600;margin:22px 0 10px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:16px;margin-bottom:12px;position:relative;overflow:hidden}
+.card::before{content:"";position:absolute;left:0;top:0;bottom:0;width:3px;background:var(--amber)}
+.card.high::before{background:var(--red)}
+.card.low::before{background:var(--blue)}
+.top{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--dim)}
+.risk{font:600 10px/1 var(--mono);padding:4px 6px;border-radius:5px;background:#2a2112;color:var(--amber)}
+.high .risk{background:#2c1216;color:var(--red)}
+.low .risk{background:#121c2c;color:var(--blue)}
+.card h3{font-size:17px;margin:8px 0 4px}
+.taste{margin-top:8px;color:var(--purple);font-size:12px;background:#171326;border:1px solid #2b2247;border-radius:8px;padding:6px 10px}
+.ctx{margin-top:10px;background:#090a0c;border:1px solid var(--line);border-radius:10px;padding:10px 12px;font:12px/1.5 var(--mono);color:#aab3bc;white-space:pre-wrap;word-break:break-all;max-height:140px;overflow:auto}
+.opts{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+button{font:inherit;color:var(--text);background:#161a1f;border:1px solid #262c33;border-radius:11px;padding:10px 14px;cursor:pointer;min-height:44px}
+button.rec{background:var(--text);color:#000;border-color:var(--text);font-weight:600}
+button.ghost{background:transparent;color:var(--dim)}
+.reply{display:flex;gap:8px;margin-top:10px}
+.reply input{flex:1;min-width:0;background:#090a0c;border:1px solid var(--line);border-radius:11px;padding:10px 12px;color:var(--text);font:inherit;outline:none}
+.empty{color:var(--faint);font-size:13px;padding:14px 0}
+.setup{margin-top:32px;background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:20px}
+.setup h3{margin-bottom:8px}
+.setup p{color:var(--dim);font-size:13px;margin-bottom:14px}
+.setup input{width:100%;background:#090a0c;border:1px solid var(--line);border-radius:10px;padding:11px 12px;color:var(--text);font:13px var(--mono);margin-bottom:10px}
+footer{margin-top:34px;color:var(--faint);font-size:12px;text-align:center}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="brand">
+      <span class="eye"></span>Attention OS · Remote
+      <span class="conn" id="conn">🔒 E2EE 未连接</span>
+    </div>
+    <div class="stats">
+      <div class="stat" id="s-need"><b>0</b><span>等你拍板</span></div>
+      <div class="stat"><b id="s-run">0</b><span>静默运行</span></div>
+      <div class="stat"><b id="s-done">0</b><span>已交付</span></div>
+      <div class="stat"><b id="s-cost">$0</b><span>估算费用</span></div>
+    </div>
+  </header>
+
+  <div id="setup" class="setup" style="display:none">
+    <h3>🔒 端到端加密远程连线</h3>
+    <p>在你的电脑上运行 <code>aos dash --relay wss://你的中继域名</code>，然后将终端打印的「手机远程链接」粘贴到浏览器打开。解密密钥只存在 URL <code>#fragment</code> 中，中继服务器全程只能看到乱码。</p>
+    <input id="in-link" placeholder="粘贴完整远程链接 https://.../remote.html?relay=wss://...&room=...#密钥">
+    <button class="rec" id="btn-go">连接本机</button>
+  </div>
+
+  <div id="main" style="display:none">
+    <h2>🔴 需要你</h2>
+    <div id="cards"></div>
+    <h2>🟢 静默运行</h2>
+    <div id="running"></div>
+  </div>
+
+  <footer>🔒 Zero-Knowledge E2EE · 密钥永不离开你的设备</footer>
+</div>
+
+<script>
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const RISK = {high:"高危", medium:"需确认", low:"提示"};
+const enc = new TextEncoder(), dec = new TextDecoder();
+
+function b64uEnc(u8){
+  let s = ""; for (let i=0;i<u8.length;i++) s += String.fromCharCode(u8[i]);
+  return btoa(s).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"");
+}
+function b64uDec(str){
+  const pad = "=".repeat((4 - str.length % 4) % 4);
+  const bin = atob(str.replace(/-/g,"+").replace(/_/g,"/") + pad);
+  const out = new Uint8Array(bin.length);
+  for (let i=0;i<bin.length;i++) out[i] = bin.charCodeAt(i);
+  return out;
+}
+function concat(...arrs){
+  const total = arrs.reduce((a,b)=>a+b.length, 0);
+  const out = new Uint8Array(total);
+  let off = 0; for (const a of arrs){ out.set(a, off); off += a.length; }
+  return out;
+}
+
+async function deriveKeys(masterB64){
+  const k = b64uDec(masterB64);
+  if (k.length !== 32) throw new Error("invalid key length");
+  const encKey = new Uint8Array(await crypto.subtle.digest("SHA-256", concat(k, enc.encode("aos-enc-v1"))));
+  const macRaw = new Uint8Array(await crypto.subtle.digest("SHA-256", concat(k, enc.encode("aos-mac-v1"))));
+  const macKey = await crypto.subtle.importKey("raw", macRaw, {name:"HMAC", hash:"SHA-256"}, false, ["sign","verify"]);
+  return { encKey, macKey };
+}
+
+async function xorStream(encKey, nonce, data){
+  const out = new Uint8Array(data.length);
+  const ctr = new Uint8Array(4);
+  const dv = new DataView(ctr.buffer);
+  let pos = 0, counter = 0;
+  while (pos < data.length){
+    dv.setUint32(0, counter, false);
+    const block = new Uint8Array(await crypto.subtle.digest("SHA-256", concat(encKey, nonce, ctr)));
+    const chunk = Math.min(32, data.length - pos);
+    for (let i=0;i<chunk;i++) out[pos+i] = data[pos+i] ^ block[i];
+    pos += chunk; counter++;
+  }
+  return out;
+}
+
+async function encryptJSON(obj, keys){
+  const plain = enc.encode(JSON.stringify(obj));
+  const nonce = crypto.getRandomValues(new Uint8Array(16));
+  const ct = await xorStream(keys.encKey, nonce, plain);
+  const tag = new Uint8Array(await crypto.subtle.sign("HMAC", keys.macKey, concat(enc.encode("aos-v1"), nonce, ct)));
+  return JSON.stringify({v:1, n:b64uEnc(nonce), c:b64uEnc(ct), t:b64uEnc(tag)});
+}
+
+async function decryptJSON(envStr, keys){
+  const env = JSON.parse(envStr);
+  if (env.v !== 1) throw new Error("bad version");
+  const nonce = b64uDec(env.n), ct = b64uDec(env.c), tag = b64uDec(env.t);
+  const ok = await crypto.subtle.verify("HMAC", keys.macKey, tag, concat(enc.encode("aos-v1"), nonce, ct));
+  if (!ok) throw new Error("E2EE 鉴权失败：密钥错误或密文被篡改");
+  const plain = await xorStream(keys.encKey, nonce, ct);
+  return JSON.parse(dec.decode(plain));
+}
+
+const params = new URLSearchParams(location.search);
+const relayBase = (params.get("relay") || "").replace(/\/+$/, "");
+const room = params.get("room") || "";
+const keyStr = location.hash.replace(/^#/, "");
+
+let ws = null, keys = null, lastSig = "", seen = new Set(), first = true;
+
+async function sendAct(body){
+  if (!ws || ws.readyState !== 1 || !keys) return;
+  const env = await encryptJSON({type:"act", data:body}, keys);
+  ws.send(env);
+}
+
+function render(state){
+  const ss = state.sessions || [], b = state.brief || {};
+  const cards = [], running = [];
+  for (const s of ss){
+    for (const c of s.cards || []) cards.push([s, c]);
+    if (s.state === "running") running.push(s);
+  }
+  const fresh = cards.filter(([s,c]) => !seen.has(s.id+c.id) && c.kind !== "idle");
+  if (!first && fresh.length && navigator.vibrate) navigator.vibrate([70,40,70]);
+  cards.forEach(([s,c]) => seen.add(s.id+c.id));
+  first = false;
+
+  $("s-need").querySelector("b").textContent = cards.length;
+  $("s-need").classList.toggle("hot", cards.length > 0);
+  $("s-run").textContent = running.length;
+  $("s-done").textContent = b.done || 0;
+  $("s-cost").textContent = "$" + ((b.cost_usd || 0).toFixed(2));
+  document.title = cards.length ? `(${cards.length}) 远程拍板 · Attention OS` : "Attention OS · Remote";
+
+  const sig = JSON.stringify(cards.map(([s,c]) => [s.id, c.id, c.summary||"", c.risk]));
+  if (sig !== lastSig){
+    lastSig = sig;
+    $("cards").innerHTML = cards.length ? cards.map(([s,c]) => {
+      const hasInt = (c.options||[]).some(o => o.keys === "\x03");
+      const opts = (c.options||[]).map((o,i)=>`<button class="${o.recommended?"rec":""}" data-act="opt" data-sid="${s.id}" data-card="${c.id}" data-i="${i}">${esc(o.label)}</button>`).join("");
+      return `<div class="card ${c.risk}">
+        <div class="top"><span class="risk">${RISK[c.risk]||c.risk}</span><span>${esc(s.name)}</span></div>
+        <h3>${esc(c.title)}</h3>
+        <div>${esc(c.question)}</div>
+        ${c.taste_note?`<div class="taste">✦ ${esc(c.taste_note)}</div>`:""}
+        ${c.context?.length?`<div class="ctx">${esc(c.context.join("\n"))}</div>`:""}
+        <div class="opts">${opts}${hasInt?"":`<button class="ghost" data-act="int" data-sid="${s.id}" data-card="${c.id}">中断</button>`}</div>
+        <div class="reply"><input id="in-${s.id}-${c.id}" placeholder="直接打字回复…"><button data-act="txt" data-sid="${s.id}" data-card="${c.id}">发送</button></div>
+      </div>`;
+    }).join("") : `<div class="empty">一切安静。你的 AI 正在后台全速奔跑 ☕</div>`;
+  }
+  $("running").innerHTML = running.length ? running.map(s => `<div class="card low" style="padding:12px 14px"><b>🟢 ${esc(s.name)}</b> <span style="color:var(--dim);font-size:12px;font-family:var(--mono)">${esc((s.tail||[]).slice(-1)[0]||"")}</span></div>`).join("") : `<div class="empty">暂无静默运行中的 Agent。</div>`;
+}
+
+async function connect(){
+  const badge = $("conn");
+  try {
+    keys = await deriveKeys(keyStr);
+  } catch (e) {
+    badge.className = "conn err"; badge.textContent = "密钥无效"; return;
+  }
+  const url = `${relayBase}/room/${encodeURIComponent(room)}?role=mobile`;
+  badge.className = "conn"; badge.textContent = "连接中…";
+  ws = new WebSocket(url);
+  ws.onopen = () => { badge.className = "conn ok"; badge.textContent = "🔒 E2EE 已连接"; };
+  ws.onmessage = async evt => {
+    try {
+      const msg = await decryptJSON(evt.data, keys);
+      if (msg.type === "state") render(msg.data);
+    } catch (e) {
+      badge.className = "conn err"; badge.textContent = "解密失败";
+    }
+  };
+  ws.onclose = () => {
+    badge.className = "conn"; badge.textContent = "重连中…";
+    setTimeout(connect, 2500);
+  };
+}
+
+document.addEventListener("click", e => {
+  const el = e.target.closest("[data-act]"); if (!el) return;
+  const {act:a, sid, card} = el.dataset;
+  if (a === "opt") sendAct({sid, card_id:card, option:+el.dataset.i});
+  else if (a === "int") sendAct({sid, card_id:card, action:"interrupt"});
+  else if (a === "txt"){
+    const inp = $(`in-${sid}-${card}`); const v = (inp?.value||"").trim();
+    if (!v) return; inp.value = ""; sendAct({sid, card_id:card, text:v});
+  }
+});
+
+if (!relayBase || !room || !keyStr){
+  $("setup").style.display = "block";
+  $("btn-go").addEventListener("click", () => {
+    const v = $("in-link").value.trim();
+    if (v) location.href = v;
+  });
+} else {
+  $("main").style.display = "block";
+  connect();
+}
+</script>
+</body>
+</html>
